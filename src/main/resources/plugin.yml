@@ -1,0 +1,4 @@
+name: TianyuAccount
+version: '${version}'
+main: cn.yxgeneral.weavestudio.tianyuaccount.TianyuAccount
+api-version: '1.20'
