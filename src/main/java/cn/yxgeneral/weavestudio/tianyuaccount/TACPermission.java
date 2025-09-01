@@ -4,13 +4,16 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 
-public class QBPermission {
+public class TACPermission {
     public static int checkBurnerAccountLimit(Player player){
-        List<String> Nodes = ConfigManager.getConfigKeys("verify.max_burner_account");
-        int max = 0;
+        if (player == null){
+            return 0;
+        }
+        List<String> Nodes = TACConfigManager.getConfigKeys("verify.max_burner_account");
+        int max = TACConfigManager.getConfig().getInt("verify.max_burner_account.default");
         for (String node : Nodes){
             if (player.hasPermission("tianyuaccount.max_burner_account." + node)){
-                int cmax = ConfigManager.getInstance().getConfig().getInt("verify.max_burner_account." + node);
+                int cmax = TACConfigManager.getInstance().getConfig().getInt("verify.max_burner_account." + node);
                 if (cmax > max){
                     max = cmax;
                 }

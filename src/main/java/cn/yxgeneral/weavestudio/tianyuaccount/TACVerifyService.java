@@ -3,28 +3,27 @@ package cn.yxgeneral.weavestudio.tianyuaccount;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
-import java.util.UUID;
 
-import cn.yxgeneral.weavestudio.tianyuaccount.model.BindDataObject;
-public class VerifyCode {
+import cn.yxgeneral.weavestudio.tianyuaccount.model.TACBindData;
+public class TACVerifyService {
     HashMap<Player, String> VerifyCodeMap = new HashMap<>();
     HashMap<Player, Long> CreateEpochMap = new HashMap<>();
-    HashMap<Player, BindDataObject> VerifyPlayerMap = new HashMap<>();
-    public static VerifyCode instance;
-    public VerifyCode(){
+    HashMap<Player, TACBindData> BindPlayerMap = new HashMap<>();
+    public static TACVerifyService instance;
+    public TACVerifyService(){
         instance = this;
     }
     public void clearAll(){
         VerifyCodeMap.clear();
         CreateEpochMap.clear();
-        VerifyPlayerMap.clear();
+        BindPlayerMap.clear();
     }
-    public static VerifyCode getInstance(){
+    public static TACVerifyService getInstance(){
         return instance;
     }
-    public boolean verifyCodeExist(Player player){
+    public boolean isVerifyCodeExist(Player player){
         if (VerifyCodeMap.containsKey(player)){
-            if (System.currentTimeMillis() - CreateEpochMap.get(player) < ConfigManager.VerifyCodeTimeout * 1000L) {
+            if (System.currentTimeMillis() - CreateEpochMap.get(player) < TACConfigManager.VerifyCodeTimeout * 1000L) {
                 return true;
             }else{
                 VerifyCodeMap.remove(player);
@@ -33,88 +32,85 @@ public class VerifyCode {
         }
         return false;
     }
-    public String doMainAccountBind(Player player, String qq){
-        if (VerifyPlayerMap.containsKey(player)){
-            VerifyPlayerMap.remove(player);
+    public boolean checkVerifyCode(Player player, String code){
+        if (isVerifyCodeExist(player)){
+            boolean result = VerifyCodeMap.get(player).equals(code);
+            if (result){
+                VerifyCodeMap.remove(player);
+                CreateEpochMap.remove(player);
+                return true;
+            }
         }
-        if (verifyCodeExist(player)){
-            player.sendMessage(ConfigManager.getMessage("text.message.verify_not_expired"));
+        return false;
+    }
+    public String doMainAccountBind(Player player, String qq){
+        if (BindPlayerMap.containsKey(player)){
+            BindPlayerMap.remove(player);
+        }
+        if (isVerifyCodeExist(player)){
+            player.sendMessage(TACConfigManager.getMessage("text.message.verify_not_expired"));
             return "";
         }
-        BindDataObject data = new BindDataObject(
+        TACBindData data = new TACBindData(
                 player.getUniqueId().toString(),
                 player.getName(),
-                BindDataObject.QQBindType.QQ,
+                TACBindData.BindType.QQ,
                 qq
             );
-        VerifyPlayerMap.put(player, data);
+        BindPlayerMap.put(player, data);
         return spawnVerifyCode(player);
     }
     public String doBurnerAccountBind(Player player, String playerName){
-        if (VerifyPlayerMap.containsKey(player)){
-            VerifyPlayerMap.remove(player);
+        if (BindPlayerMap.containsKey(player)){
+            BindPlayerMap.remove(player);
         }
-        if (verifyCodeExist(player)){
-            player.sendMessage(ConfigManager.getMessage("text.message.verify_not_expired"));
+        if (isVerifyCodeExist(player)){
+            player.sendMessage(TACConfigManager.getMessage("text.message.verify_not_expired"));
             return "";
         }
-        String MainAccountUUID = AccountDBHelper.getInstance().queryOfflinePlayerBindDataWithName(playerName).UUID;
-        BindDataObject data = new BindDataObject(
+        String MainAccountUUID = TACDatabase.getInstance().queryOfflinePlayerBindDataWithName(playerName).UUID;
+        TACBindData data = new TACBindData(
                 player.getUniqueId().toString(),
                 player.getName(),
-                BindDataObject.QQBindType.Burner,
+                TACBindData.BindType.Burner,
                 MainAccountUUID
         );
-        VerifyPlayerMap.put(player, data);
+        BindPlayerMap.put(player, data);
         return spawnVerifyCode(player);
     }
     private String spawnVerifyCode(Player player){
         String code = "";
-        for (int i = 0; i < ConfigManager.VerifyCodeLength; i++){
+        for (int i = 0; i < TACConfigManager.VerifyCodeLength; i++){
             code += (int)(Math.random() * 10);
         }
         VerifyCodeMap.put(player, code);
         CreateEpochMap.put(player, System.currentTimeMillis());
         return code;
     }
-    public void playerVerify(Player player, String code) {
-        if (VerifyCodeMap.containsKey(player)) {
-            if (VerifyCodeMap.get(player).equals(code)) {
-                if (System.currentTimeMillis() - CreateEpochMap.get(player) < ConfigManager.VerifyCodeTimeout * 1000) {
-                    if (AccountDBHelper.getInstance().addData(VerifyPlayerMap.get(player))) {
-                        ConfigManager.getInstance().addPlayerBindCahce(player, VerifyPlayerMap.get(player));
-                        switch (VerifyPlayerMap.get(player).Type) {
-                            case QQ:
-                                player.sendMessage(
-                                        ConfigManager.getMessage("text.message.verify_success_normal")
-                                                .replace("{QQ}", VerifyPlayerMap.get(player).Data)
-                                );
-                                break;
-                            case Burner:
-                                player.sendMessage(
-                                        ConfigManager.getMessage("text.message.verify_success_burner")
-                                                .replace("{PlayerName}",
-                                                        AccountDBHelper.getInstance().queryOfflinePlayerBindDataWithUUID(
-                                                                VerifyPlayerMap.get(player).Data
-                                                        ).UserName
-                                                )
-                                );
-                                break;
-                        }
-                        VerifyCodeMap.remove(player);
-                        CreateEpochMap.remove(player);
-                        VerifyPlayerMap.remove(player);
-                    }else{
-                        player.sendMessage(ConfigManager.getMessage("text.message.failed_for_bind"));
-                    }
-                }else{
-                    player.sendMessage(ConfigManager.getMessage("text.message.verify_failed"));
+    public void bindVerify(Player player){
+        if (BindPlayerMap.containsKey(player)) {
+            if (TACDatabase.getInstance().addData(BindPlayerMap.get(player))) {
+                TACConfigManager.getInstance().addPlayerBindCache(player, BindPlayerMap.get(player));
+                switch (BindPlayerMap.get(player).Type) {
+                    case QQ:
+                        player.sendMessage(
+                                TACConfigManager.getMessage("text.message.verify_success_normal")
+                                        .replace("{QQ}", BindPlayerMap.get(player).Data)
+                        );
+                        break;
+                    case Burner:
+                        player.sendMessage(
+                                TACConfigManager.getMessage("text.message.verify_success_burner")
+                                        .replace("{PlayerName}",
+                                                TACDatabase.getInstance().queryOfflinePlayerBindDataWithUUID(
+                                                        BindPlayerMap.get(player).Data).UserName)
+                        );
+                        break;
                 }
-            }else{
-                player.sendMessage(ConfigManager.getMessage("text.message.verify_failed"));
+                BindPlayerMap.remove(player);
+            } else {
+                player.sendMessage(TACConfigManager.getMessage("text.message.failed_for_bind"));
             }
-        }else{
-            player.sendMessage(ConfigManager.getMessage("text.message.verify_failed"));
         }
     }
 }

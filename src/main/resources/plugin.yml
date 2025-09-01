@@ -2,3 +2,13 @@ name: TianyuAccount
 version: '${version}'
 main: cn.yxgeneral.weavestudio.tianyuaccount.TianyuAccount
 api-version: '1.20'
+
+softdepend:
+  - PlaceholderAPI
+  - AuthMe
+
+commands:
+  tianyuaccount:
+    description: "TianyuAccount root command"
+    usage: /tianyuaccount
+    aliases: [tac, taccount]

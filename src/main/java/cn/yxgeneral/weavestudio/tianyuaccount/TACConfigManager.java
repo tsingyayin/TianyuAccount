@@ -12,25 +12,27 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
-import cn.yxgeneral.weavestudio.tianyuaccount.model.BindDataObject;
+import cn.yxgeneral.weavestudio.tianyuaccount.model.TACBindData;
 
-public class ConfigManager {
+public class TACConfigManager {
     public static String SMTPHost;
     public static String SMTPPort;
     public static String SMTPUser;
     public static String SMTPPassword;
     public static int VerifyCodeLength;
     public static int VerifyCodeTimeout;
-    public static ConfigManager instance;
-    public static HashMap<UUID, BindDataObject> BindStatus = new HashMap<>();
+    public static int NoticeInterval;
+    public static TACConfigManager instance;
+    public static HashMap<UUID, TACBindData> BindStatus = new HashMap<>();
     public static ArrayList<Player> NotBindPlayers = new ArrayList<>();
+    public static HashMap<Player, Integer> NoticeIntervalMap = new HashMap<>();
     public static Location AABBMin;
     public static Location AABBMax;
     public static Location TPBack;
-    public ConfigManager(){
+    public TACConfigManager(){
         instance = this;
     }
-    public static ConfigManager getInstance(){
+    public static TACConfigManager getInstance(){
         return instance;
     }
     public void initConfig(){
@@ -41,6 +43,7 @@ public class ConfigManager {
         SMTPPassword = getConfigString("email.password");
         VerifyCodeLength = TianyuAccount.getInstance().getConfig().getInt("verify.length");
         VerifyCodeTimeout = TianyuAccount.getInstance().getConfig().getInt("verify.expire");
+        NoticeInterval = TianyuAccount.getInstance().getConfig().getInt("verify.notice_interval")*20;
         float x_min = (float)TianyuAccount.getInstance().getConfig().getDouble("verify.limit_area.x_min");
         float z_min = (float)TianyuAccount.getInstance().getConfig().getDouble("verify.limit_area.z_min");
         float x_max = (float)TianyuAccount.getInstance().getConfig().getDouble("verify.limit_area.x_max");
@@ -56,16 +59,26 @@ public class ConfigManager {
     public void reloadConfig(){
         TianyuAccount.getInstance().reloadConfig();
         initConfig();
-        VerifyCode.getInstance().clearAll();
+        TACVerifyService.getInstance().clearAll();
         TACMailService.getInstance().init();
     }
-    public void addPlayerBindCahce(Player player, BindDataObject bindDataObject){
+    public void addPlayerBindCache(Player player, TACBindData bindDataObject){
+        if (player == null){
+            return;
+        }
         if (player.isOnline()) {
             BindStatus.put(player.getUniqueId(), bindDataObject);
-            if (BindDataObject.QQBindType.Unknown.equals(bindDataObject.Type)) {
+            if (TACBindData.BindType.Unknown.equals(bindDataObject.Type)) {
+                TianyuAccount.warning("Unbind player founded: " + player.getName());
                 NotBindPlayers.add(player);
             } else {
+                if (TACBindData.BindType.QQ.equals(bindDataObject.Type)){
+                    TianyuAccount.info("QQ bind player founded: " + player.getName());
+                }else if (TACBindData.BindType.Burner.equals(bindDataObject.Type)){
+                    TianyuAccount.info("Burner bind player founded: " + player.getName());
+                }
                 NotBindPlayers.remove(player);
+                NoticeIntervalMap.remove(player);
             }
         }
     }
@@ -97,12 +110,15 @@ public class ConfigManager {
             player.sendMessage(applyColorCode(s));
         }
     }
-    public BindDataObject.QQBindType getPlayerBindType(Player player){
+    public TACBindData.BindType getPlayerBindType(Player player){
         if (player.isOnline()){
+            if (!BindStatus.containsKey(player.getUniqueId())){
+                return TACBindData.BindType.Unknown;
+            }
             return BindStatus.get(player.getUniqueId()).Type;
         }else{
-            BindDataObject data = AccountDBHelper.getInstance().queryOfflinePlayerBindDataWithUUID(player.getUniqueId().toString());
-            return data != null ? data.Type : BindDataObject.QQBindType.Unknown;
+            TACBindData data = TACDatabase.getInstance().queryOfflinePlayerBindDataWithUUID(player.getUniqueId().toString());
+            return data != null ? data.Type : TACBindData.BindType.Unknown;
         }
     }
     public static String applyColorCode(String str){

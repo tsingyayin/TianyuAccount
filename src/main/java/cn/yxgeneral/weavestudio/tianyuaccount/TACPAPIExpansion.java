@@ -3,9 +3,7 @@ package cn.yxgeneral.weavestudio.tianyuaccount;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.entity.Player;
 
-import java.util.List;
-
-public class PAPIExpansion extends PlaceholderExpansion {
+public class TACPAPIExpansion extends PlaceholderExpansion {
     @Override
     public String getIdentifier() {
         return "tianyuaccount";
@@ -23,10 +21,13 @@ public class PAPIExpansion extends PlaceholderExpansion {
 
     @Override
     public String onPlaceholderRequest(Player player, String identifier) {
+        if (player == null){
+            return "";
+        }
         String[] Paras = identifier.split("_");
         if (Paras.length == 1){
-            if (Paras[0]=="bind"){
-                switch (ConfigManager.getInstance().getPlayerBindType(player)){
+            if (Paras[0].equals("bind")){
+                switch (TACConfigManager.getInstance().getPlayerBindType(player)){
                     case QQ:
                         return "QQ";
                     case Burner:

@@ -1,0 +1,69 @@
+email:
+  username: 'youremail@address.website'
+  password: 'yourpassword'
+  smtp: 'smtp.gmail.com'
+  port: 587
+  message:
+    author: '亿绪统一社区工作处'
+    subject: '天雨镇服务器账户激活验证'
+    normal_content: '玩家{PlayerName}，您好：\n您于{LocalTime}在服务器创建了账户{PlayerName}的激活验证，其验证码为{TACVerifyService}，有效时间截止到{ExpireTime}，请尽快验证。\n\n如果这不是您的操作，请忽略此邮件，请勿将验证码推送给他人，以免形成安全风险。'
+    burner_content: '玩家{PlayerName}，您好：\n您于{LocalTime}在服务器创建了一个将{PlayerName2}作为小号绑定到{PlayerName}的验证，其验证码为{TACVerifyService}，有效时间截止到{ExpireTime}，请尽快验证。\n\n如果这不是您的操作，请忽略此邮件，请勿将验证码推送给他人，以免形成安全风险。'
+
+verify:
+  expire: 600 # seconds
+  length: 6
+  max_burner_account:
+    'default': 2 # DO NOT delete default
+    'vip5': 3
+  limit_area:
+    world: 'world'
+    x_min: 282
+    x_max: 339
+    z_min: -2
+    z_max: 52
+    tp_x: 294
+    tp_y: 65
+    tp_z: 9
+  limit_area_message: '&c您的账户还没有激活，不能离开限制区域！'
+  notice_interval: 30 # seconds
+
+text:
+  command:
+    help:
+      - "/tac help 显示此帮助"
+      - "/tac verify <验证码> 使用验证码"
+      - "/tac bind qq <QQ号> 绑定QQ号"
+      - "/tac bind player <玩家名> 小号绑定到主账号"
+      - "/tac getqq <QQ号> 查询QQ号名下的绑定"
+      - "/tac getplayer <玩家名> 查询玩家的绑定信息"
+      - "/tac addqq <QQ号> <玩家名> 管理员直接添加QQ绑定记录"
+      - "/tac addplayer <主号名> <小号名> 管理员直接添加小号记录"
+      - "/tac delqq <QQ号> 管理员直接移除指定QQ的绑定记录"
+      - "/tac delplayer <账号名> 管理员直接移除指定账号的绑定记录"
+  message:
+    no_permission: '&c您没有权限使用此命令。'
+    reload_config: '&a配置文件已重新加载。'
+    query:
+      main_account: '&a主账号：{MainAccount}，QQ：{QQ}'
+      burner_account: '&a小号：{BurnerAccount}'
+    command_error: '&c命令错误，是否少键入了参数？/bind help 查看帮助。'
+    console_not_allowed: '&c控制台无法使用此命令。'
+    verify_code_sent: '&a验证码已发送至{QQ}的邮箱，请查收。如果您还没有开通QQ邮箱功能，请在开通功能后重新再发送验证码。'
+    verify_success_normal: '&a验证成功，账户已激活，并绑定到QQ号{QQ}。'
+    verify_success_burner: '&a验证成功，账户已激活，并作为小号绑定到{PlayerName}。'
+    verify_failed: '&c验证失败，请检查您的验证码是否正确，或者是否已经过期。'
+    verify_not_expired: '&c您的验证码还未过期，请勿重复发送。'
+    verify_main_account_not_found: '&c未找到对应的主账号或主账号未激活，请检查您输入的用户名。'
+    verify_main_account_not_main: '&c您输入的账号不是主账号，请检查您输入的用户名。'
+    qq_bind_not_found: '&c此QQ号查询不到绑定信息'
+    player_bind_not_found: '&c此玩家查询不到绑定信息'
+    failed_for_bind: '&c绑定失败，可能是QQ已经被占用，或主账号已经到达小号绑定上限。除此之外，绑定小号需要主账号在线。'
+    del_success: '&a删除成功。'
+    del_failed: '&c删除失败，可能是绑定信息不存在。'
+    verify_notice:
+      - '&c您的账户还没有激活，请激活后再进行游戏！'
+      - '&c如果这是您第一次进入服务器，请使用命令：'
+      - '&e/tac bind qq QQ号 &c，将您的账户绑定到一个QQ号并激活'
+      - '&c如果这是您的小号，请使用命令：'
+      - '&e/tac bind player 主账号名 &c，将您的账户绑定到一个已经激活的主账号'
+      - '&a将小号绑定到主账号需要主账号在线，否则无法绑定。'
